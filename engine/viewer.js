@@ -299,7 +299,7 @@ function copyView() {
 }
 const U = P.unsure || [], unsureBox = $('details', { className: 'unsure' }, $('summary', { textContent: `確かでない寸法：${U.length} 件` }),
   $('p', { textContent: U.length ? '現場や図面で確かめる所です。確かめた値を project.yaml に書いて ? を消すと、ここから消えます。' : '? を付けた値も、書いていない寸法もありません。' }),
-  $('ul', {}, ...U.map(u => $('li', {}, $('b', { textContent: u.kind }), ` ${u.where}` + (u.kind === '仮' ? ` ＝ ${u.note}` : `：${u.note}`)))));
+  $('ul', {}, ...(P.unsure_groups || []).map(g => $('li', {}, $('b', { textContent: g.where }), $('ul', {}, ...g.items.map(it => $('li', { textContent: it })))))));
 panel.append($('details', { className: 'maker' }, $('summary', { textContent: '作る人用（確認の道具）' + (U.length ? `・確かでない寸法 ${U.length} 件` : '') }), unsureBox,
   $('button', { className: 'wide', textContent: '平面図で確かめる', onclick: () => { planBox.classList.add('open'); closePanel(); } }),
   $('button', { className: 'wide', textContent: '今の立ち位置を視点としてコピー', onclick: copyView }), viewOut,

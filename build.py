@@ -11,7 +11,7 @@
 """
 import sys, json, base64, io, pathlib, re, math, html, difflib, unicodedata
 
-__version__ = "0.3.1"
+__version__ = "0.3.2"
 
 try:
     import yaml
@@ -630,8 +630,9 @@ def build_project(pdir, yml):
             sill = num(given(o, "sill", 900, where, "床から窓の下端までの高さを書いていないので、900 としました"), where + ".sill", lo=0)
         else:
             wid = size(o.get("width"), where + ".width", 100, 400, 6000, "開口の幅")
-            hei = size(given(o, "height", 2000, where, f"{TYPE_JA[typ]}の高さを書いていないので、2000 としました"), where + ".height", 100, 1600, None, "開口の高さ")
             sill = num(o.get("sill", 0), where + ".sill", lo=0)
+            hei = size(given(o, "height", 2000, where, f"{TYPE_JA[typ]}の高さを書いていないので、2000 としました"), where + ".height", 100,
+                       1600 if sill < 1 else None, None, "開口の高さ")     # 床から離れた開口（カウンターの上など）は、低くてもふつう
         if "offset" in o and "offset_end" in o:
             fail(f"{where}: offset と offset_end は、どちらか片方だけ書いてください")
         if "offset_end" in o:
@@ -915,6 +916,14 @@ def build_project(pdir, yml):
             "variants": variants, "finishes": finishes}
     CUR[0] = None
     data["unsure"] = [dict(u, t=list(u["t"]) if u["t"] else None) for u in UNSURE]
+    groups = {}          # 同じ物の寸法は、1行にまとめて見せる
+    for u in UNSURE:
+        head, _, tail = u["where"].rpartition(".")
+        key = "入力していない物・確かめたいこと" if u["kind"] == "未入力" else (head or "全体")
+        tail = tail if head else u["where"]
+        txt = f"{tail} ＝ {u['note']}（仮）" if u["kind"] == "仮" else u["note"] if u["kind"] == "未入力" else f"{tail}：{u['note']}"
+        groups.setdefault(key, []).append(txt)
+    data["unsure_groups"] = [{"where": k, "items": v} for k, v in groups.items()]
     data["plan"] = plan_svg(data, TE)
     for q in openings + objects:
         for k in [k for k in q if k.startswith("_")]:
@@ -1069,11 +1078,17 @@ def build_one(pdir):
             print(f"  見本  {fid}：画像1枚＝実物の {f['tile'][0] * 1000:.0f}×{f['tile'][1] * 1000:.0f}mm として貼る")
     for w in WARN:
         print(f"[注意] {w}")
-    U = data["unsure"]
+    U, G = data["unsure"], data["unsure_groups"]
     if U:
-        print(f"  ── 確かでない寸法：{len(U)} 件（現場や図面で確かめる所。確かめた値を書いて ? を消すと、ここから消えます） ──")
-        for u in U:
-            print(f"  [{u['kind']}] {u['where']}" + (f" ＝ {u['note']}" if u["kind"] == "仮" else f"：{u['note']}"))
+        n = {k: sum(1 for u in U if u["kind"] == k) for k in ("仮", "未記入", "未入力")}
+        print(f"  ── 確かでない寸法：{len(U)} 件（仮 {n['仮']}・未記入 {n['未記入']}・未入力 {n['未入力']}）。確かめた値を書いて ? を消すと、ここから消えます ──")
+        for g in G:
+            if len(g["items"]) == 1 or not g["where"].startswith("入力していない"):
+                print(f"  ・{g['where']}：" + " ／ ".join(g["items"]))
+            else:
+                print(f"  ・{g['where']}")
+                for it in g["items"]:
+                    print(f"      {it}")
     else:
         print("  確かでない寸法：0 件（? を付けた値も、書いていない寸法もありません）")
     return out
