@@ -1,0 +1,12 @@
+# 出力と、自動で作られる物
+dist/
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
+Thumbs.db
+
+# 物件のフォルダには、お客さんの図面や住所が入るので、見本とひな形以外は上げない
+projects/*
+!projects/sample-room/
+!projects/_template/

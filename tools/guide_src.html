@@ -1,0 +1,436 @@
+<title>interior-viewer 使い方</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<style>
+/* 図面の紙と製図の線。1段組みで、左に手順の説明、図は説明のすぐ下に置く */
+:root {
+  --paper:#f5f6f3; --card:#ffffff; --ink:#1c2a33; --sub:#5d6b75; --line:#d5dad8; --wall:#8a9299; --room:#ffffff;
+  --accent:#1f5fa8; --dim:#b85c12; --door:#bf3b2c; --win:#2f86c9; --ok:#2c7a4b; --code:#eef1ee; --mark:#fff3c4;
+  --font:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic UI","Noto Sans JP",system-ui,sans-serif;
+  --mono:ui-monospace,"SFMono-Regular",Consolas,"BIZ UDGothic","MS Gothic",monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper:#151b20; --card:#1d252b; --ink:#e6ecef; --sub:#9fadb6; --line:#34404a; --wall:#6d7780; --room:#263039;
+  --accent:#7fb4ef; --dim:#f0a35c; --door:#f08a7c; --win:#7cc0f2; --ok:#77c796; --code:#252f37; --mark:#4a4212; color-scheme:dark } }
+:root[data-theme="dark"] {
+  --paper:#151b20; --card:#1d252b; --ink:#e6ecef; --sub:#9fadb6; --line:#34404a; --wall:#6d7780; --room:#263039;
+  --accent:#7fb4ef; --dim:#f0a35c; --door:#f08a7c; --win:#7cc0f2; --ok:#77c796; --code:#252f37; --mark:#4a4212; color-scheme:dark }
+* { box-sizing:border-box; }
+body { background:var(--paper); color:var(--ink); font:16px/1.85 var(--font); margin:0;
+  padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px)); padding-block:28px 64px; }
+main { max-width:860px; margin:0 auto; display:flex; flex-direction:column; gap:44px; }
+header p.lead { font-size:17px; margin:10px 0 0; max-width:40em; }
+h1 { font-size:30px; line-height:1.3; margin:0; text-wrap:balance; }
+h2 { font-size:22px; line-height:1.4; margin:0 0 4px; padding-top:6px; border-top:2px solid var(--ink); text-wrap:balance; }
+h3 { font-size:17px; margin:22px 0 2px; }
+p { margin:8px 0; max-width:42em; }
+section { display:flex; flex-direction:column; gap:6px; min-width:0; }
+.eyebrow { font-size:12px; letter-spacing:.14em; color:var(--sub); font-weight:700; }
+nav { display:flex; flex-wrap:wrap; gap:6px 8px; margin-top:16px; }
+nav a { color:var(--accent); text-decoration:none; border:1px solid var(--line); background:var(--card); border-radius:999px; padding:3px 13px; font-size:14px; }
+nav a:hover, nav a:focus-visible { border-color:var(--accent); outline:none; }
+code, pre { font-family:var(--mono); font-size:13.5px; }
+code { background:var(--code); border-radius:4px; padding:1px 5px; }
+pre { background:var(--code); border-radius:8px; padding:12px 14px; margin:8px 0; overflow-x:auto; line-height:1.65; max-width:100%; }
+pre code { background:none; padding:0; }
+pre .c { color:var(--sub); } pre .k { color:var(--accent); font-weight:700; } pre mark { background:var(--mark); color:inherit; border-radius:3px; padding:0 2px; }
+.flow { display:grid; grid-template-columns:1fr auto 1fr auto 1fr; gap:10px; align-items:stretch; margin-top:10px; }
+.flow > div { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; min-width:0; }
+.flow > span { align-self:center; color:var(--sub); font-size:22px; }
+.flow b { display:block; font-size:16px; } .flow small { color:var(--sub); font-size:13px; line-height:1.6; display:block; margin-top:2px; }
+ol.steps { margin:8px 0; padding-left:1.5em; max-width:42em; } ol.steps li { margin:6px 0; }
+ul { margin:6px 0; padding-left:1.3em; max-width:42em; } li { margin:3px 0; }
+figure { margin:12px 0 4px; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px; overflow-x:auto; }
+figure svg { display:block; width:100%; min-width:520px; height:auto; }
+figure img { display:block; width:100%; border-radius:6px; }
+figcaption { color:var(--sub); font-size:13.5px; line-height:1.6; margin-top:8px; }
+.four { display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; } .four svg { min-width:0; }
+.four div { text-align:center; font-size:13px; line-height:1.5; } .four code { font-size:12.5px; }
+table { border-collapse:collapse; width:100%; font-size:14.5px; line-height:1.6; }
+.tw { overflow-x:auto; margin:8px 0; } th, td { text-align:left; vertical-align:top; padding:7px 10px; border-bottom:1px solid var(--line); }
+th { font-size:12.5px; color:var(--sub); letter-spacing:.04em; white-space:nowrap; } td:first-child { white-space:nowrap; }
+.note { border-left:4px solid var(--dim); background:var(--card); padding:8px 14px; border-radius:0 8px 8px 0; max-width:44em; margin:8px 0; }
+.ng { color:var(--door); font-weight:700; } .okc { color:var(--ok); font-weight:700; }
+/* 図の部品 */
+svg text { font-family:var(--font); fill:var(--ink); font-size:13px; }
+svg .t-sub { fill:var(--sub); font-size:12px; } svg .t-dim { fill:var(--dim); font-size:12.5px; font-weight:700; } svg .t-code { font-family:var(--mono); font-size:12.5px; fill:var(--accent); font-weight:700; }
+svg .t-b { font-weight:700; font-size:15px; }
+svg .wall { fill:var(--wall); } svg .room { fill:var(--room); } svg .dim { stroke:var(--dim); stroke-width:1.5; fill:none; } svg .dimf { fill:var(--dim); }
+svg .door { stroke:var(--door); stroke-width:2; fill:none; } svg .win { fill:var(--win); } svg .lead { stroke:var(--sub); stroke-width:1; fill:none; stroke-dasharray:3 3; }
+svg .obj { fill:var(--dim); fill-opacity:.22; stroke:var(--dim); stroke-width:1.5; } svg .acc { fill:var(--accent); } svg .accl { stroke:var(--accent); stroke-width:2; fill:none; } svg .hole { fill:var(--room); }
+@media (max-width:640px) { body { font-size:15px; } h1 { font-size:25px; } .flow { grid-template-columns:1fr; } .flow > span { justify-self:center; transform:rotate(90deg); } .four { grid-template-columns:repeat(2, 1fr); } }
+</style>
+
+<main>
+<header>
+  <div class="eyebrow">INTERIOR-VIEWER ／ 使い方</div>
+  <h1>寸法と見本の写真から、内装の完成イメージを作る</h1>
+  <p class="lead">テキストのファイル1つに部屋の寸法を書いて、ボタン代わりのファイルをダブルクリックすると、お客さんに送れる 3D の画面ができます。このページは、何をどこに書くかを図で説明します。</p>
+  <nav aria-label="目次">
+    <a href="#flow">全体の流れ</a><a href="#start">最初の5分</a><a href="#example">実例</a><a href="#file">書くファイル</a><a href="#rooms">部屋</a><a href="#openings">ドア・窓</a>
+    <a href="#finishes">仕上げ</a><a href="#objects">物・照明</a><a href="#views">視点・案</a><a href="#unsure">分からない寸法</a><a href="#check">確かめる</a><a href="#trouble">困ったとき</a><a href="#send">渡し方</a>
+  </nav>
+</header>
+
+<section id="flow">
+  <h2>全体の流れ</h2>
+  <div class="flow">
+    <div><b>1. 書く</b><small><code>project.yaml</code> に寸法を書く。壁紙や床の見本の写真は <code>input/finishes</code> フォルダに入れる。</small></div>
+    <span aria-hidden="true">→</span>
+    <div><b>2. ダブルクリック</b><small><code>start.bat</code>（Mac は <code>start.command</code>）をダブルクリック。間違いがあれば、どこを直すかが日本語で出る。</small></div>
+    <span aria-hidden="true">→</span>
+    <div><b>3. できる</b><small><code>dist</code> フォルダに HTML が1つできて、ブラウザで開く。このファイルをお客さんに送る。</small></div>
+  </div>
+  <figure><img alt="できあがった画面。左に視点と仕上げの案のボタン、右に室内の 3D 表示" src="{{IMG_VIEW}}">
+    <figcaption>できあがる画面（見本の物件）。左のボタンで、見る場所と仕上げの案を切り替えます。室内はドラッグで見回せます。</figcaption></figure>
+</section>
+
+<section id="start">
+  <h2>最初の5分：見本を表示する</h2>
+  <ol class="steps">
+    <li>もらった zip を<b>右クリック →「すべて展開」</b>します（zip の中のままでは動きません）。</li>
+    <li>Python を入れます（最初の1回だけ）。<code>python.org/downloads</code> から入れてください。</li>
+    <li>展開したフォルダの <code>start.bat</code>（Mac は <code>start.command</code>）をダブルクリックします。初回だけ、準備に1分ほどかかります。</li>
+    <li>黒い画面に <code>[OK]</code> と出て、ブラウザに見本の部屋が開けば成功です。</li>
+  </ol>
+  <p>触るのは次の3か所だけです。ほかのファイルは、そのままにしておきます。</p>
+  <pre><code>interior-viewer/
+  <span class="k">start.bat</span> / <span class="k">start.command</span>   <span class="c">← ダブルクリックする</span>
+  <span class="k">projects/</span>                   <span class="c">← 物件ごとのフォルダを置く</span>
+    sample-1ldk/              <span class="c">   見本（図面から作る実例）</span>
+    sample-room/              <span class="c">   見本（内寸で書く例）</span>
+    _template/                <span class="c">   ひな形（新しい物件は、これをコピーして名前を変える）</span>
+      project.yaml            <span class="c">   ★ 寸法を書くファイル</span>
+      input/finishes/         <span class="c">   ★ 見本の写真を入れる</span>
+  <span class="k">dist/</span>                       <span class="c">← できた HTML が入る（お客さんに渡すのはこれ）</span>
+  examples/                   <span class="c">   見本のできあがり（開いて見るだけ）</span></code></pre>
+  <p><b>新しい物件を始めるとき</b>は、<code>projects/_template</code> をフォルダごとコピーして、フォルダの名前を物件の名前に変えます。中の <code>project.yaml</code> をメモ帳で開いて書き換え、<code>start</code> をダブルクリックします。物件が2つ以上あると、どれを作るか番号で聞かれます。</p>
+</section>
+
+<section id="example">
+  <h2>実例：図面から作る</h2>
+  <p>入力と、できあがりがそろった見本が入っています。<b>この3つを並べて見る</b>のが、いちばん早い覚え方です。</p>
+  <div class="tw"><table>
+    <tr><th>見る物</th><th>場所</th></tr>
+    <tr><td>① 元の図面</td><td><code>projects/sample-1ldk/input/plans/plan.png</code></td></tr>
+    <tr><td>② 書いたファイル</td><td><code>projects/sample-1ldk/project.yaml</code>（メモ帳で開く）</td></tr>
+    <tr><td>③ できた画面</td><td><code>examples/sample-1ldk.html</code>（ダブルクリックで開く。Python を入れる前でも見られます）</td></tr>
+    <tr><td>見本の写真</td><td><code>projects/sample-1ldk/input/finishes</code>（JPEG と、iPhone の HEIC）</td></tr>
+  </table></div>
+  <figure><img alt="見本の 1LDK の平面図。壁芯の寸法と、ドアや窓の位置が書いてある" src="{{IMG_EXPLAN}}" style="max-width:560px;margin:0 auto">
+    <figcaption>① 元の図面。寸法は壁芯（赤い線）です。</figcaption></figure>
+  <p>② この図面の数字を、そのまま書きます。図面の左上の角を 0, 0 として、右へ x、下へ y です。</p>
+  <pre><code><mark>measure: center</mark>          <span class="c"># 図面の寸法が壁芯なので、この1行を書く</span>
+<span class="k">rooms:</span>
+  - { id: bed,  name: 洋室,   rect: [0, 0, 2730, 3640] }           <span class="c"># 左上。幅 2,730 × 奥行 3,640</span>
+  - { id: sen,  name: 洗面所, rect: [2730, 910, 1820, 1820], ceiling: 2200 }
+  - { id: hall, name: 廊下,   rect: [2730, 2730, 2730, 910] }      <span class="c"># 洗面所の下。y = 910 + 1820</span>
+  - { id: ldk,  name: LDK,    rect: [0, 3640, 5460, 3640] }        <span class="c"># いちばん下。y = 洋室の奥行 3640</span>
+<span class="k">openings:</span>
+  - { type: sliding, room: ldk,  wall: n, offset: 400, width: 800, slide: e }                    <span class="c"># 引戸 W800（左から400）</span>
+  - { type: door,    room: hall, wall: s, offset_end: 400, width: 750, hinge: e, swing: out }    <span class="c"># W750（右から400）</span>
+  - { type: window,  room: ldk,  wall: s, offset: 1830, width: 1800, sill: 0, height: 2000 }     <span class="c"># 掃き出し窓</span></code></pre>
+  <figure><img alt="できた画面。LDK を窓ぎわから見たところ。北の壁をコンクリート調のクロスに切り替えている" src="{{IMG_EXVIEW}}">
+    <figcaption>③ できた画面。左のボタンで、床と北の壁の案を切り替えられます。</figcaption></figure>
+  <p>もう1つの見本 <code>projects/sample-room</code> は、現場で測った内寸で書く例です。書き方の細かい説明は、この下に続きます。</p>
+</section>
+
+<section id="file">
+  <h2>書くファイル：project.yaml</h2>
+  <p>ただのテキストです。メモ帳で開けます（右クリック →「プログラムから開く」→ メモ帳）。上から順に、次の7つを書きます。全部が必要なわけではなく、部屋と仕上げがあれば画面はできます。</p>
+  <div class="tw"><table>
+    <tr><th>見出し</th><th>書くこと</th><th>必要か</th></tr>
+    <tr><td><code>finishes</code></td><td>仕上げ。色、または見本の写真</td><td>必要</td></tr>
+    <tr><td><code>defaults</code></td><td>何も指定しない面に使う仕上げ（床・壁・天井）</td><td>必要</td></tr>
+    <tr><td><code>rooms</code></td><td>部屋の位置と大きさ</td><td>必要</td></tr>
+    <tr><td><code>openings</code></td><td>ドア・引き戸・窓・扉のない開口</td><td>あれば</td></tr>
+    <tr><td><code>objects</code></td><td>キッチン・収納・家具（箱で作る）</td><td>あれば</td></tr>
+    <tr><td><code>lights</code></td><td>照明</td><td>あれば</td></tr>
+    <tr><td><code>views</code>・<code>variants</code></td><td>見せたい視点と、切り替えて比べる仕上げの案</td><td>あれば</td></tr>
+  </table></div>
+  <h3>書き方の決まりは4つだけ</h3>
+  <pre><code><span class="k">ceiling: 2400</span>            <span class="c"># ①「項目名」「半角のコロン」「半角スペース」「値」の順。# から右はメモ（読み飛ばされる）</span>
+<span class="k">rooms:</span>
+  - { id: ldk, name: LDK, rect: [0, 0, 5400, 3600] }
+<span class="c"># ② 見出しの下の行は、行の先頭に半角スペースを2つ入れて下げる（Tab キーは使わない）</span>
+<span class="c"># ③ 同じ種類の物を並べるときは、行の先頭に「- 」を付ける。{ } の中は「項目: 値」をカンマで区切る</span>
+<span class="c"># ④ 寸法はすべて mm。数字の並びは [ ] で囲んで、カンマで区切る</span></code></pre>
+  <p>記号（<code>: , [ ] { } # -</code>）とスペースは半角で打ちます。数字は全角でも読みます。打ち間違えても、<code>start</code> をダブルクリックすれば「8 行目：コロンが全角です」のように場所を教えてくれます。</p>
+  <p>項目名は日本語でも書けます（<code>width: 800</code> と <code>幅: 800</code> は同じ）。対応表は <code>docs/reference.md</code> にあります。このページでは英語の名前で説明します。</p>
+</section>
+
+<section id="rooms">
+  <h2>部屋を書く</h2>
+  <p>部屋は長方形で、<code>rect: [x, y, 幅, 奥行]</code> の4つの数字で書きます。図面を机に置いて上から見たとき、<b>右へ行くほど x が増え、下へ行くほど y が増えます</b>。x と y は、部屋の左上の角の位置です。</p>
+  <figure>
+    <svg viewBox="0 0 760 400" role="img" aria-label="見本の間取り。LDK と廊下を、壁の厚み 100 だけ離して置く">
+      <rect class="wall" x="84" y="84" width="558" height="300"/>
+      <rect class="room" x="96" y="96" width="432" height="276"/><rect class="room" x="536" y="96" width="94" height="276"/>
+      <text x="312" y="222" text-anchor="middle" class="t-b">LDK</text><text x="312" y="246" text-anchor="middle" class="t-code">rect: [0, 0, 5400, 3600]</text>
+      <text x="583" y="238" text-anchor="middle" class="t-b">廊下</text>
+      <!-- 原点と軸 -->
+      <circle class="acc" cx="96" cy="96" r="5"/><text x="108" y="118" class="t-code">● ここが x=0, y=0（LDK の左上の角）</text>
+      <path class="accl" d="M20 24 H80 M72 18 L80 24 L72 30"/><text x="88" y="29" class="t-sub">x（右＝東へ）</text>
+      <path class="accl" d="M20 24 V56 M14 48 L20 56 L26 48"/><text x="30" y="52" class="t-sub">y（下＝南へ）</text>
+      <!-- 寸法 -->
+      <path class="dim" d="M96 64 H528 M96 58 V70 M528 58 V70"/><text x="312" y="56" text-anchor="middle" class="t-dim">幅 5400</text>
+      <path class="dim" d="M536 64 H630 M536 58 V70 M630 58 V70"/><text x="583" y="56" text-anchor="middle" class="t-dim">幅 1200</text>
+      <text x="532" y="34" text-anchor="middle" class="t-dim">壁 100</text><path class="lead" d="M532 38 V92"/>
+      <path class="dim" d="M56 96 V372 M50 96 H62 M50 372 H62"/><text x="44" y="238" text-anchor="middle" class="t-dim" transform="rotate(-90 44 238)">奥行 3600</text>
+      <circle class="acc" cx="536" cy="96" r="5"/><path class="lead" d="M540 100 L652 150"/>
+      <text x="654" y="146" class="t-sub">廊下の左上の角</text><text x="654" y="164" class="t-code">x=5500</text><text x="654" y="182" class="t-code">y=0</text>
+      <text x="654" y="216" class="t-sub">5400＋壁100</text><text x="654" y="232" class="t-sub">＝5500 から</text>
+      <text x="654" y="262" class="t-code">rect:</text><text x="654" y="280" class="t-code">[5500, 0,</text><text x="654" y="298" class="t-code"> 1200, 3600]</text>
+    </svg>
+    <figcaption>部屋の大きさは<b>内側の寸法（内寸）</b>です。隣の部屋とは、間の壁の厚みの分だけ離して置きます。いちばん左上の部屋の角を 0, 0 にすると簡単です。</figcaption>
+  </figure>
+  <pre><code><span class="k">rooms:</span>
+  - { id: ldk,  name: LDK,  rect: [0, 0, 5400, 3600] }
+  - { id: hall, name: 廊下, rect: [5500, 0, 1200, 3600], ceiling: 2200 }   <span class="c"># 天井の高さが違う部屋だけ ceiling を書く</span></code></pre>
+  <p><code>id</code> は、あとでドアや物を「どの部屋の物か」指すための短い名前です。<code>name</code> は画面に出る名前です。</p>
+
+  <h3>図面の寸法が壁芯（芯々）のとき</h3>
+  <p>いちばん上に <code>measure: center</code> と1行書くと、<b>図面の数字をそのまま</b>書けます。部屋どうしは離さずにぴったり付けます。壁の厚みを引く計算は、道具がやります。</p>
+  <pre><code><span class="k">measure: center</span>          <span class="c"># 壁の中心から中心までの寸法で書く、という宣言</span>
+wall_thickness: 120      <span class="c"># 部屋と部屋の間の壁の厚み</span>
+rooms:
+  - { id: ldk, name: LDK,  rect: [0, 3640, 5460, 3640] }
+  - { id: bed, name: 洋室, rect: [0, 0, 2730, 3640] }    <span class="c"># LDK の真上（北）に、ぴったり付ける</span></code></pre>
+
+  <h3>方位が分からない現場</h3>
+  <p>壁は <code>n</code>（北＝上）・<code>e</code>（東＝右）・<code>s</code>（南＝下）・<code>w</code>（西＝左）で呼びます。本当の方位と違っていてもかまいません。メモの上を n と決めて書けば、絵は同じになります。玄関を手前（下）に描いたメモなら、奥が n、手前が s、左が w、右が e です。</p>
+
+  <h3>L字の部屋</h3>
+  <p>長方形2つに分けて、すき間なくぴったり付け、間に「扉のない開口」を幅いっぱい・天井までの高さで書くと、1つの空間としてつながります（内寸で書くとき）。</p>
+</section>
+
+<section id="openings">
+  <h2>ドア・窓を書く</h2>
+  <p>どの部屋の、どの壁に、<b>端からどれだけ離れて</b>、どの幅で付くかを書きます。離れは、<b>上の壁と下の壁は左の端から、左の壁と右の壁は上の端から</b>測ります（その部屋の内側の角から、開口の手前の端まで）。</p>
+  <figure>
+    <svg viewBox="0 0 760 400" role="img" aria-label="開口の位置の測り方">
+      <rect class="wall" x="168" y="78" width="384" height="264"/><rect class="room" x="180" y="90" width="360" height="240"/>
+      <text x="360" y="204" text-anchor="middle" class="t-b">LDK</text><text x="360" y="226" text-anchor="middle" class="t-sub">5400 × 3600</text>
+      <!-- 北の窓 offset 3300 width 500 -->
+      <rect class="win" x="400" y="78" width="33" height="12"/>
+      <path class="dim" d="M180 58 H400 M180 52 V64 M400 52 V64 M433 52 V64 M400 58 H433"/><circle class="dimf" cx="180" cy="58" r="4"/>
+      <text x="290" y="48" text-anchor="middle" class="t-dim">offset 3300</text><text x="436" y="48" class="t-dim">width 500</text>
+      <text x="290" y="28" text-anchor="middle" class="t-sub">上の壁（n）：左の端から</text>
+      <!-- 東のドア offset 2500 width 800 -->
+      <rect class="hole" x="540" y="257" width="12" height="53"/><path class="door" d="M540 257 H487 A53 53 0 0 0 540 310"/>
+      <path class="dim" d="M574 90 V257 M568 90 H580 M568 257 H580 M574 257 V310 M568 310 H580"/><circle class="dimf" cx="574" cy="90" r="4"/>
+      <text x="586" y="170" class="t-dim">offset 2500</text><text x="586" y="188" class="t-sub">右の壁（e）：</text><text x="586" y="204" class="t-sub">上の端から</text><text x="586" y="288" class="t-dim">width 800</text>
+      <path class="dim" d="M574 310 V330 M568 330 H580" stroke-dasharray="4 3"/><text x="586" y="328" class="t-sub">残り 300</text><text x="586" y="346" class="t-sub">＝ offset_end: 300 でも可</text>
+      <!-- 南の窓 offset 1400 width 2600 -->
+      <rect class="win" x="273" y="330" width="174" height="12"/>
+      <path class="dim" d="M180 362 H273 M180 356 V368 M273 356 V368 M273 362 H447 M447 356 V368"/><circle class="dimf" cx="180" cy="362" r="4"/>
+      <text x="226" y="382" text-anchor="middle" class="t-dim">offset 1400</text><text x="360" y="382" text-anchor="middle" class="t-dim">width 2600</text>
+      <!-- 西の窓 offset 1400 width 900 -->
+      <rect class="win" x="168" y="183" width="12" height="60"/>
+      <path class="dim" d="M146 90 V183 M140 90 H152 M140 183 H152 M146 183 V243 M140 243 H152"/><circle class="dimf" cx="146" cy="90" r="4"/>
+      <text x="134" y="140" text-anchor="end" class="t-dim">offset 1400</text><text x="134" y="218" text-anchor="end" class="t-dim">width 900</text>
+      <text x="134" y="104" text-anchor="end" class="t-sub">左の壁（w）：上の端から</text>
+      <circle class="dimf" cx="26" cy="368" r="4"/><text x="36" y="372" class="t-sub">＝測り始める角</text>
+    </svg>
+    <figcaption>反対の端から測ったほうが楽なときは、<code>offset</code> の代わりに <code>offset_end</code>（右の端・下の端からの距離）で書けます。</figcaption>
+  </figure>
+  <pre><code><span class="k">openings:</span>
+  - { type: door,   room: ldk, wall: e, offset: 2500, width: 800,  height: 2000, hinge: n, swing: in }
+  - { type: window, room: ldk, wall: s, offset: 1400, width: 2600, sill: 300, height: 1900 }
+  - { type: window, room: ldk, wall: w, offset: 1400, width: 900,  sill: 900, height: 1100 }</code></pre>
+  <div class="tw"><table>
+    <tr><th>type</th><th>何ができるか</th></tr>
+    <tr><td><code>door</code></td><td>開き戸。画面でクリックすると開け閉めできる</td></tr>
+    <tr><td><code>sliding</code></td><td>引き戸。<code>slide: e</code> のように、引く向きを書く</td></tr>
+    <tr><td><code>window</code></td><td>窓</td></tr>
+    <tr><td><code>opening</code></td><td>扉のない開口（垂れ壁の下、廊下の入口など）</td></tr>
+  </table></div>
+
+  <h3>高さ：sill と height</h3>
+  <figure>
+    <svg viewBox="0 0 760 270" role="img" aria-label="壁を正面から見た図。sill は床から開口の下端まで、height は開口そのものの高さ">
+      <rect class="room" x="110" y="40" width="470" height="170" stroke="var(--wall)" stroke-width="3"/>
+      <path d="M90 210 H600" stroke="var(--ink)" stroke-width="3"/><text x="606" y="214" class="t-sub">床</text><text x="606" y="46" class="t-sub">天井 2400</text>
+      <rect class="win" x="200" y="68" width="90" height="78" fill-opacity=".45"/><text x="245" y="112" text-anchor="middle">窓</text>
+      <path class="dim" d="M176 210 V146 M170 210 H182 M170 146 H182 M176 146 V68 M170 68 H182"/>
+      <text x="166" y="176" text-anchor="end" class="t-dim">sill 900</text><text x="166" y="193" text-anchor="end" class="t-sub">床から下端まで</text>
+      <text x="166" y="102" text-anchor="end" class="t-dim">height 1100</text><text x="166" y="119" text-anchor="end" class="t-sub">窓そのものの高さ</text>
+      <rect x="400" y="68" width="60" height="142" fill="var(--door)" fill-opacity=".2" stroke="var(--door)" stroke-width="2"/><text x="430" y="144" text-anchor="middle">ドア</text>
+      <path class="dim" d="M482 210 V68 M476 210 H488 M476 68 H488"/><text x="492" y="144" class="t-dim">height 2000</text><text x="492" y="162" class="t-sub">sill は 0</text>
+    </svg>
+    <figcaption><code>height</code> は「床から上端まで」ではなく、開口そのものの高さです。掃き出し窓は <code>sill: 0</code> と書きます。</figcaption>
+  </figure>
+
+  <h3>ドアの吊元と開く向き</h3>
+  <p><code>hinge</code> は吊元（蝶番）がどちら側かを、方位で書きます。<code>swing: in</code> は <code>room</code> に書いた部屋の中へ、<code>out</code> は反対側へ開きます。下は、LDK の右の壁（e）に付けたドアの4通りです。</p>
+  <figure>
+    <div class="four">
+      <div><svg viewBox="0 0 160 150" role="img" aria-label="吊元が上、LDK 側へ開く"><rect class="wall" x="75" y="6" width="8" height="34"/><rect class="wall" x="75" y="110" width="8" height="34"/><path class="door" d="M75 40 H5 A70 70 0 0 0 75 110"/><circle class="dimf" cx="75" cy="40" r="4"/><text x="36" y="134" text-anchor="middle" class="t-sub">LDK</text><text x="122" y="134" text-anchor="middle" class="t-sub">廊下</text></svg><code>hinge: n, swing: in</code><br>吊元が上、LDK へ</div>
+      <div><svg viewBox="0 0 160 150" role="img" aria-label="吊元が上、廊下側へ開く"><rect class="wall" x="75" y="6" width="8" height="34"/><rect class="wall" x="75" y="110" width="8" height="34"/><path class="door" d="M83 40 H153 A70 70 0 0 1 83 110"/><circle class="dimf" cx="83" cy="40" r="4"/><text x="36" y="134" text-anchor="middle" class="t-sub">LDK</text><text x="122" y="134" text-anchor="middle" class="t-sub">廊下</text></svg><code>hinge: n, swing: out</code><br>吊元が上、廊下へ</div>
+      <div><svg viewBox="0 0 160 150" role="img" aria-label="吊元が下、LDK 側へ開く"><rect class="wall" x="75" y="6" width="8" height="34"/><rect class="wall" x="75" y="110" width="8" height="34"/><path class="door" d="M75 110 H5 A70 70 0 0 1 75 40"/><circle class="dimf" cx="75" cy="110" r="4"/><text x="36" y="24" text-anchor="middle" class="t-sub">LDK</text><text x="122" y="24" text-anchor="middle" class="t-sub">廊下</text></svg><code>hinge: s, swing: in</code><br>吊元が下、LDK へ</div>
+      <div><svg viewBox="0 0 160 150" role="img" aria-label="吊元が下、廊下側へ開く"><rect class="wall" x="75" y="6" width="8" height="34"/><rect class="wall" x="75" y="110" width="8" height="34"/><path class="door" d="M83 110 H153 A70 70 0 0 0 83 40"/><circle class="dimf" cx="83" cy="110" r="4"/><text x="36" y="24" text-anchor="middle" class="t-sub">LDK</text><text x="122" y="24" text-anchor="middle" class="t-sub">廊下</text></svg><code>hinge: s, swing: out</code><br>吊元が下、廊下へ</div>
+    </div>
+    <figcaption>丸が吊元です。上の壁・下の壁に付くドアは、<code>hinge: w</code>（左）か <code>hinge: e</code>（右）で書きます。</figcaption>
+  </figure>
+  <div class="note"><b>1つのドアは、1回だけ書きます。</b> LDK と廊下の間のドアを LDK 側から書いたら、廊下側の壁にも同じ穴が自動であきます。両方の部屋から書くとエラーになります。</div>
+</section>
+
+<section id="finishes">
+  <h2>仕上げを書く</h2>
+  <p>仕上げは、色で作るか、見本の写真で作るかのどちらかです。写真は <code>input/finishes</code> フォルダに入れて、ファイル名を書きます。iPhone で撮った写真（HEIC）も、そのまま置けます。</p>
+  <pre><code><span class="k">finishes:</span>
+  wall_white: { name: 壁・天井（白）, color: "#e6e6e3" }       <span class="c"># 色で作る</span>
+  floor_stone:                                                <span class="c"># 見本の写真で作る</span>
+    name: 床（石目のフロアタイル）
+    image: finishes/floor_stone.jpg
+    <mark>tile: 1500</mark>                                              <span class="c"># 写真の横幅が、実物の何 mm にあたるか</span>
+
+<span class="k">defaults:</span> { floor: floor_stone, wall: wall_white, ceiling: wall_white }   <span class="c"># 指定のない面はこれになる</span></code></pre>
+  <figure>
+    <svg viewBox="0 0 760 170" role="img" aria-label="tile は、見本の写真の横幅が実物の何ミリにあたるか">
+      <defs><pattern id="st" width="38" height="38" patternUnits="userSpaceOnUse"><rect width="38" height="38" fill="var(--wall)" fill-opacity=".28"/><path d="M0 0 H38 M0 0 V38" stroke="var(--wall)" stroke-width="1.2"/></pattern></defs>
+      <rect x="60" y="26" width="228" height="114" fill="url(#st)" stroke="var(--wall)" stroke-width="1.5"/><text x="174" y="88" text-anchor="middle" class="t-b">見本の写真</text>
+      <path class="dim" d="M60 156 H288 M60 150 V162 M288 150 V162"/><text x="300" y="161" class="t-dim">この幅が実物の 1500mm なら　tile: 1500</text>
+      <text x="320" y="56">300 角のタイルが横に5枚写っている写真 → <tspan class="t-code">tile: 1500</tspan></text>
+      <text x="320" y="84">幅 920 の壁紙の見本をそのまま撮った写真 → <tspan class="t-code">tile: 920</tspan></text>
+      <text x="320" y="112" class="t-sub">書かないと 600 として貼り、注意が出ます。</text>
+    </svg>
+    <figcaption>柄の大きさは <code>tile</code> で決まります。色は写真のまま使います。</figcaption>
+  </figure>
+  <p>部屋ごと、壁の面ごとに変えるときは、部屋の行に書き足します。</p>
+  <pre><code>rooms:
+  - { id: ldk, name: LDK, rect: [0, 0, 5400, 3600], floor: floor_oak, walls: { n: wall_grey } }   <span class="c"># 床はオーク、上（北）の壁だけグレー</span></code></pre>
+  <p>フローリングやタイルのように、並びや向きに意味がある柄は <code>flatten: false, seamless: false, mix: false</code> を付けます。板の向きを 90 度変えるときは <code>rotate: 90</code> です。</p>
+</section>
+
+<section id="objects">
+  <h2>物と照明を書く</h2>
+  <p>キッチン・収納・家具は、箱で作ります。<code>room</code> を書くと、<b>その部屋の左上の角から</b>の距離で書けます。</p>
+  <figure>
+    <svg viewBox="0 0 760 250" role="img" aria-label="箱の書き方。box は上から見た位置と大きさ、z は下端と上端の高さ">
+      <text x="40" y="24" class="t-sub">上から見た図　box: [x, y, 幅, 奥行]</text>
+      <rect class="wall" x="34" y="36" width="324" height="184"/><rect class="room" x="44" y="46" width="304" height="164"/>
+      <rect class="obj" x="64" y="46" width="170" height="44"/><text x="149" y="73" text-anchor="middle">キッチン</text>
+      <circle class="acc" cx="44" cy="46" r="4.5"/>
+      <path class="dim" d="M44 104 H64 M64 98 V110 M64 104 H234 M234 98 V110"/><text x="48" y="122" class="t-dim">x 300</text><text x="149" y="122" text-anchor="middle" class="t-dim">幅 2600</text>
+      <path class="dim" d="M250 46 V90 M244 46 H256 M244 90 H256"/><text x="262" y="72" class="t-dim">奥行 650</text>
+      <text x="56" y="160" class="t-sub">● 部屋の左上の角から測る</text><text x="56" y="180" class="t-code">box: [300, 0, 2600, 650]</text><text x="56" y="198" class="t-sub">壁にぴったりなので y は 0</text>
+      <text x="420" y="24" class="t-sub">横から見た図　z: [下端の高さ, 上端の高さ]</text>
+      <path d="M410 214 H720" stroke="var(--ink)" stroke-width="3"/><path d="M410 40 H720" stroke="var(--wall)" stroke-width="3"/><text x="724" y="44" class="t-sub">天井</text>
+      <rect class="obj" x="470" y="156" width="56" height="58"/><rect class="obj" x="470" y="58" width="32" height="50"/>
+      <path class="dim" d="M548 214 V156 M542 214 H554 M542 156 H554"/><text x="560" y="182" class="t-dim">0 〜 820</text><text x="560" y="200" class="t-code">z: [0, 820]</text>
+      <path class="dim" d="M548 108 V58 M542 108 H554 M542 58 H554"/><text x="560" y="78" class="t-dim">1500 〜 2200</text><text x="560" y="96" class="t-code">z: [1500, 2200]</text>
+      <text x="470" y="236" class="t-sub">2つ目は厚みではなく、床から上端まで</text>
+    </svg>
+  </figure>
+  <pre><code><span class="k">objects:</span>
+  - { name: キッチン, room: ldk, box: [300, 0, 2600, 650], z: [0, 820],     finish: black }
+  - { name: 吊戸棚,   room: ldk, box: [300, 0, 2600, 350], z: [1500, 2200], finish: black }
+
+<span class="k">lights:</span>
+  - { room: ldk, at: [1000, 900], lumen: 500, kelvin: 3000 }                 <span class="c"># ダウンライト。at は [x, y]</span>
+  - { type: pendant, room: ldk, at: [4000, 1700], drop: 800, lumen: 800 }    <span class="c"># 吊り下げ。drop は天井からの長さ</span></code></pre>
+  <p>位置の数字は、できた画面の「作る人用 → 平面図で確かめる」で、マウスを置いた場所の座標を読むと決めやすくなります。</p>
+</section>
+
+<section id="views">
+  <h2>視点と、仕上げの案</h2>
+  <h3>視点（見せたい立ち位置）</h3>
+  <p>数字を考える必要はありません。できた画面で、床をダブルクリックして立ち、ドラッグで向きを決めてから、<b>「作る人用 → 今の立ち位置を視点としてコピー」</b>を押します。出てきた1行を <code>views:</code> の下に貼り、名前を書き換えます。</p>
+  <pre><code><span class="k">views:</span>
+  - { name: LDK 入口から, from: [5000, 3100, 1500], to: [1500, 600, 1000], fov: 72 }
+  - { name: 廊下から, from: [6400, 600, 1500], to: [5300, 3000, 1100], fov: 75, doors: open }   <span class="c"># doors: open でドアを開けた状態に</span></code></pre>
+  <h3>仕上げの案（切り替えて比べる）</h3>
+  <p>「床」「キッチンの壁」のようなグループごとに、案を2つ以上書きます。画面にボタンができて、切り替えたり、横に並べた画像を保存したりできます。</p>
+  <pre><code><span class="k">variants:</span>
+  - name: 床
+    options:
+      - { name: 石目のタイル, set: {} }                                       <span class="c"># set: {} は「標準のまま」</span>
+      - { name: オークのフローリング, set: { ldk.floor: floor_oak, hall.floor: floor_oak } }
+  - name: キッチンの壁
+    options:
+      - { name: 白の塗り壁, set: {} }
+      - { name: 濃いコンクリート調のパネル, set: { ldk.wall.n: panel_concrete } }</code></pre>
+  <div class="tw"><table>
+    <tr><th>set に書く面</th><th>意味</th></tr>
+    <tr><td><code>ldk.floor</code></td><td>LDK の床</td></tr>
+    <tr><td><code>ldk.ceiling</code></td><td>LDK の天井</td></tr>
+    <tr><td><code>ldk.wall</code></td><td>LDK の壁4面とも</td></tr>
+    <tr><td><code>ldk.wall.n</code></td><td>LDK の上（北）の壁だけ</td></tr>
+    <tr><td><code>obj.キッチン</code></td><td>物（名前か id で指す）</td></tr>
+  </table></div>
+</section>
+
+<section id="unsure">
+  <h2>分からない寸法は ? を付ける</h2>
+  <p>寸法は 1mm 単位で書けて、書いた値のまま作ります。図面にも現場のメモにもない寸法は、<b>仮の値の後ろに <code>?</code> を付けて</b>書きます。絵はその値で作られ、どこが仮なのかが一覧で残ります。</p>
+  <pre><code>openings:
+  - { type: door,   room: hall, wall: n, offset: 500, width: 700, <mark>height: 2000?</mark>, hinge: w, swing: out }   <span class="c"># 高さは図面にない</span>
+  - { type: window, room: ldk,  wall: w, offset_end: 600, width: 780, <mark>sill: 900?, height: 1100?</mark> }
+objects:
+  - { name: キッチン, room: ldk, box: [<mark>1500?</mark>, 0, <mark>2550?</mark>, <mark>650?</mark>], z: [0, <mark>820?</mark>] }
+
+<span class="k">todo:</span>                                  <span class="c"># 入力していない物や、確かめたいことのメモ</span>
+  - ソファとベッドは仮置き（図面にない）</code></pre>
+  <div class="tw"><table>
+    <tr><th>一覧での呼び方</th><th>どういう値か</th></tr>
+    <tr><td>仮</td><td><code>?</code> を付けた値。写真や見た目から、だいたいで入れた寸法</td></tr>
+    <tr><td>未記入</td><td>書かなかったので、道具の決まった値を使った寸法（天井 2400、ドアの高さ 2000、窓は床から 900・高さ 1100 など）</td></tr>
+    <tr><td>未入力</td><td><code>todo:</code> に書いたメモ</td></tr>
+  </table></div>
+  <figure><img alt="作る人用の欄に「確かでない寸法：23 件」の一覧が出ている。平面図では、橙の点線と ? が付いている" src="{{IMG_UNSURE}}">
+    <figcaption>画面の「作る人用」に一覧が出ます。平面図では、橙の点線と ? が付いた所が、確かでない寸法のある場所です。同じ一覧は、ビルドしたときの黒い画面にも、行番号つきで出ます。</figcaption></figure>
+  <p>現場で測ったら、数字を直して <code>?</code> を消します。一覧が 0 件になれば、すべてが書かれた値です。</p>
+  <div class="note">この道具が分かるのは「書いた値のうち、どれが確かでないか」までです。現場にあるのに入力していない物は、<code>todo:</code> に書いておかないと一覧に出ません。</div>
+</section>
+
+<section id="check">
+  <h2>合っているか確かめる</h2>
+  <p>数字を入れたら、図面と見比べます。確かめる場所は3つあります。</p>
+  <h3>1. 黒い画面の「入力の読み返し」</h3>
+  <pre><code>部屋  LDK：東西 5400 × 南北 3600・天井 2400（19.4㎡・約12.0畳）
+開口 1 LDKの東の壁：北の端から 2500 → ドア（吊元は北側・LDKへ開く） 幅 800・床から 0〜2000 → 南の端まで 300 ／ 向こう側：廊下
+開口 2 LDKの南の壁：西の端から 1400 → 窓 幅 2600・床から 300〜2200 → 東の端まで 1400 ／ 向こう側：外</code></pre>
+  <p>畳数がおかしい、室内ドアなのに向こう側が「外」になっている、などで間違いに気づけます。</p>
+  <h3>2. 画面の「作る人用 → 平面図で確かめる」</h3>
+  <figure><img alt="平面図の画面。部屋の名前と大きさ、ドアの開く向き、窓、物、照明、視点が出ている" src="{{IMG_PLAN}}">
+    <figcaption>上が北（n）です。赤はドア、青は窓、茶色は物、黄色は照明、緑の矢印は視点です。図の上にマウスを置くと、その場所の座標と、壁までの距離が出ます。</figcaption></figure>
+  <h3>3. <code>[注意]</code> の行</h3>
+  <p>画面はできたが、確かめてほしい点です。mm でなさそうな寸法、部屋からはみ出した物、出入口をふさいでいる物、部屋の外にある視点などを知らせます。合っていれば、そのままでかまいません。</p>
+</section>
+
+<section id="trouble">
+  <h2>困ったとき</h2>
+  <div class="tw"><table>
+    <tr><th>こうなった</th><th>原因と直し方</th></tr>
+    <tr><td><span class="ng">[NG]</span> ○ 行目 …</td><td>その行の書き方が読めません。メッセージの下の説明どおりに直します。多いのは、全角のコロン・スペース、コロンの後のスペース抜け、かっこの閉じ忘れです。</td></tr>
+    <tr><td>部屋が「すき間なく<br>接しています」</td><td>壁の厚みの分だけ離します。図面の寸法が壁芯なら、いちばん上に <code>measure: center</code> と書けば、付けたままで大丈夫です。</td></tr>
+    <tr><td>「壁に収まって<br>いません」</td><td><code>offset</code> ＋ <code>width</code> が壁の長さを超えています。測り始める端（左の端・上の端）を確かめます。</td></tr>
+    <tr><td>「小さすぎます」</td><td>寸法を m や cm で書いています。mm に直します（80cm → 800）。</td></tr>
+    <tr><td>ドアが反対に開く</td><td><code>hinge</code>（吊元の側）と <code>swing</code>（in / out）を入れ替えます。平面図で、開く向きを見て確かめられます。</td></tr>
+    <tr><td>柄が大きすぎる・<br>細かすぎる</td><td><code>tile</code> を直します。数字を大きくすると柄が大きくなります。</td></tr>
+    <tr><td>色が見本より暗い</td><td>照明の当たり方で暗く見えます。「作る人用 → 色の確認」を入れると、見本の色そのままで表示します。</td></tr>
+    <tr><td>物件が一覧に出ない</td><td>フォルダの中のファイル名が <code>project.yaml</code> になっているか確かめます。</td></tr>
+    <tr><td>画面が出ない<br>（読み込み中のまま）</td><td>インターネットにつながっていません。表示にはネット接続が必要です。</td></tr>
+  </table></div>
+  <h3>まだ作れない物</h3>
+  <ul>
+    <li>斜めの壁、勾配天井、階段、吹き抜け</li>
+    <li>上下に並ぶ開口（窓の下の換気口などは、薄い箱で代わりに作ります）</li>
+    <li>折れ戸、引き戸の枚数や戸袋の描き分け</li>
+    <li>洗面台・便器などの既製品の形（箱で代わりに作ります）</li>
+    <li>影と、明るさ（照度）の計算</li>
+  </ul>
+</section>
+
+<section id="send">
+  <h2>お客さんへの渡し方</h2>
+  <p><code>dist</code> フォルダの HTML ファイルを、メールやチャットでそのまま送ります。相手は、パソコンでファイルを開くだけです。</p>
+  <ul>
+    <li>表示にはインターネット接続が必要です。</li>
+    <li>スマホでは、メールや LINE の中からは開けないことがあります。打ち合わせでは自分のパソコンやタブレットで見せるか、画面の「この画面を画像で保存」「並べて保存」で作った画像を送るのが確実です。</li>
+    <li>お客さんの画面にも「作る人用」の欄は出ますが、閉じたままで問題ありません。</li>
+  </ul>
+  <p class="eyebrow" style="margin-top:18px">全体の流れは README.md、くわしい項目の一覧は docs/reference.md にあります。</p>
+</section>
+</main>

@@ -1,0 +1,120 @@
+# 見本の物件（架空の LDK と廊下）
+# 寸法はすべて mm。平面の座標は「図面全体の左上が原点、右（東）へ x、下（南）へ y」。
+# 色は "#e6e6e3" のように引用符で囲む。字下げは半角スペース（タブは使えない）。項目の一覧は docs/reference.md にあります。
+name: 見本の部屋
+note: |
+  interior-viewer の見本です。
+  LDK（5.4×3.6m）と廊下。
+ceiling: 2400          # 天井の高さ（部屋ごとに ceiling: で上書きできる）
+wall_thickness: 100    # 部屋と部屋の間の壁の厚み（部屋の rect はこの分だけ離して置く）
+eye: 1500              # 立ったときの目の高さ
+
+# ── 仕上げ ─────────────────────────────────────────────
+# color: 色だけ ／ image: input/ の中の見本画像（tile: 画像の横幅が実物で何 mm か）
+finishes:
+  wall_white:     { name: 壁・天井（白の塗り壁）, color: "#e6e6e3", roughness: 0.92 }
+  wall_grey:      { name: アクセントの壁（グレー）, color: "#8f9296", roughness: 0.92 }
+  floor_stone:
+    name: 床（石目のフロアタイル）
+    memo: 見本用に作った画像
+    image: finishes/floor_stone.jpg
+    tile: 1500           # 画像の横幅＝実物の 1500mm
+    roughness: 0.6
+  floor_oak:
+    name: 床（オークのフローリング）
+    memo: 見本用に作った画像
+    image: finishes/floor_oak.jpg
+    tile: 1200
+    flatten: false       # 板の色の差を残したいので、光のムラ取りはしない
+    seamless: false      # もともとつながる柄なので、継ぎ目の処理はしない
+    mix: false           # 板の向きを保ちたいので、柄を混ぜない
+    roughness: 0.5
+  panel_concrete:
+    name: キッチンパネル（濃いコンクリート調）
+    memo: 見本用に作った画像
+    image: finishes/panel_concrete.jpg
+    tile: 900
+    roughness: 0.5
+  black:          { name: キッチン・収納（黒）, color: "#262729", roughness: 0.6 }
+  top_grey:       { name: 天板（グレー）, color: "#55585c", roughness: 0.35 }
+  sofa:           { name: ソファ（チャコール）, color: "#3b3d42", roughness: 0.95 }
+  wood:           { name: テーブル（木）, color: "#b08d62", roughness: 0.6 }
+  door_grey:      { name: ドア（ライトグレー）, color: "#c9c8cb", roughness: 0.6 }
+  frame_white:    { name: 枠（白）, color: "#dadadc", roughness: 0.5 }
+
+defaults:              # 指定のない面はこの仕上げになる
+  floor: floor_stone
+  wall: wall_white
+  ceiling: wall_white
+  door: door_grey
+  frame: frame_white
+
+# ── 部屋 ───────────────────────────────────────────────
+# rect: [x, y, 幅, 奥行]（内寸）。壁の面は n=北(上) e=東(右) s=南(下) w=西(左)
+# 隣の部屋とは、間の壁の厚みの分だけ離す（下の例：LDK の東の端 5400 ＋ 壁 100 ＝ 廊下の x 5500）
+rooms:
+  - id: ldk
+    name: LDK
+    rect: [0, 0, 5400, 3600]
+  - id: hall
+    name: 廊下
+    rect: [5500, 0, 1200, 3600]
+
+# ── 開口（ドア・窓） ───────────────────────────────────
+# type: door（ドア）/ sliding（引き戸）/ window（窓）/ opening（扉なしの開口）
+# offset: 壁の端から、開口の手前の端までの距離（北・南の壁は西の端から、東・西の壁は北の端から）。反対の端から測るときは offset_end
+# sill: 床から開口の下端までの高さ ／ panes: 窓の割り
+# hinge: 吊元（蝶番）の側を方位で（東の壁のドアなら n か s） ／ swing: in＝room の部屋の中へ開く / out＝反対へ ／ 引き戸は slide: 引く向き
+# 向かいの部屋の壁にも同じ穴が自動であくので、開口は片方の部屋からだけ書く
+openings:
+  - { type: door, room: ldk, wall: e, offset: 2500, width: 800, height: 2000, hinge: n, swing: in, name: LDK のドア }
+  - { type: window, room: ldk, wall: s, offset: 1400, width: 2600, sill: 300, height: 1900, panes: 2 }
+  - { type: window, room: ldk, wall: w, offset: 1400, width: 900, sill: 900, height: 1100 }
+  - { type: window, room: ldk, wall: n, offset: 3300, width: 500, sill: 1100, height: 900 }
+  - { type: opening, room: hall, wall: s, offset: 200, width: 800, height: 2000 }
+
+# ── 物（箱で作る） ─────────────────────────────────────
+# box: [x, y, 幅, 奥行]、z: [下端の高さ, 上端の高さ]。x, y は図面全体の座標。room: 部屋のid を書くと、その部屋の左上の角からの距離になる
+objects:
+  - { id: kitchen,   name: キッチン 下台,   box: [300, 0, 2600, 650],    z: [0, 820],     finish: black }
+  - { id: kitchen_top, name: キッチン 天板, box: [290, 0, 2620, 670],    z: [820, 850],   finish: top_grey }
+  - { id: upper,     name: 吊戸棚,          box: [300, 0, 2600, 350],    z: [1500, 2200], finish: black }
+  - { id: shelf,     name: 廊下の棚,        room: hall, box: [0, 0, 350, 800], z: [0, 900], finish: black }   # room: hall ＝ 廊下の左上の角から
+  - { id: sofa_seat, name: ソファ 座面,     box: [700, 2550, 2000, 850], z: [0, 400],     finish: sofa }
+  - { id: sofa_back, name: ソファ 背もたれ, box: [700, 3200, 2000, 200], z: [400, 750],   finish: sofa }
+  - { id: table,     name: テーブル 天板,   box: [3300, 1300, 1400, 800], z: [690, 720],  finish: wood }
+  - { id: leg1, name: テーブル 脚, box: [3340, 1340, 40, 40], z: [0, 690], finish: black }
+  - { id: leg2, name: テーブル 脚, box: [4620, 1340, 40, 40], z: [0, 690], finish: black }
+  - { id: leg3, name: テーブル 脚, box: [3340, 2020, 40, 40], z: [0, 690], finish: black }
+  - { id: leg4, name: テーブル 脚, box: [4620, 2020, 40, 40], z: [0, 690], finish: black }
+
+# ── 照明 ───────────────────────────────────────────────
+# type: downlight（天井埋め込み）/ pendant（drop: 天井から電球までの長さ）/ point（h: 床からの高さ）
+lights:
+  - { type: downlight, at: [1000, 900],  lumen: 500, kelvin: 3000 }
+  - { type: downlight, at: [2200, 900],  lumen: 500, kelvin: 3000 }
+  - { type: downlight, at: [1700, 2700], lumen: 500, kelvin: 3000 }
+  - { type: pendant,   at: [4000, 1700], drop: 800, lumen: 800, kelvin: 2700 }
+  - { type: downlight, at: [6100, 1800], lumen: 500, kelvin: 3000 }
+
+# ── 視点 ───────────────────────────────────────────────
+# from（立つ位置）/ to（見る先）: [x, y, 高さ]。fov は画角。doors: open でドアを開けた状態にする。views を全部省くと、部屋ごとの視点が自動でできる
+# 数字は、画面の「作る人用 → 今の立ち位置を視点としてコピー」で作れます
+views:
+  - { name: LDK 入口から,   from: [5000, 3100, 1500], to: [1500, 600, 1000], fov: 72 }
+  - { name: キッチンを見る, from: [2600, 3000, 1500], to: [1600, 0, 1200],   fov: 65 }
+  - { name: 廊下から,       from: [6400, 600, 1500], to: [5300, 3000, 1100], fov: 75, doors: open }
+
+# ── 仕上げの案（画面のボタンで切り替え） ───────────────
+# set の書き方: 部屋id.floor / 部屋id.ceiling / 部屋id.wall（4面とも）/ 部屋id.wall.n（1面）/ obj.物のid
+# set: {} は「何も変えない＝標準のまま」の案
+variants:
+  - name: 床
+    options:
+      - { name: 石目のタイル, set: {} }
+      - { name: オークのフローリング, set: { ldk.floor: floor_oak, hall.floor: floor_oak } }
+  - name: キッチンの壁
+    options:
+      - { name: 白の塗り壁, set: {} }
+      - { name: 濃いコンクリート調のパネル, set: { ldk.wall.n: panel_concrete } }
+      - { name: グレーの塗り壁, set: { ldk.wall.n: wall_grey } }

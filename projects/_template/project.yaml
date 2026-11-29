@@ -1,0 +1,31 @@
+# 新しい物件のひな形。このフォルダごとコピーして、フォルダの名前を物件の名前に変えてから書き換えます。
+# 四角い部屋が1つ、ドアが1つ、窓が1つだけ入っています。まず数字を自分の現場に合わせ、ビルドして
+# 画面の「作る人用 → 平面図で確かめる」で図面と見比べてください。書き方の例は sample-room、項目の一覧は docs/reference.md にあります。
+#
+# 分からない寸法は、仮の値の後ろに ? を付けます（例 height: 2000?）。ビルドの結果に「確かでない寸法」として一覧で出ます。
+# 寸法はすべて mm。図面の上を北（n）、右を東（e）、下を南（s）、左を西（w）と呼びます。
+# 方位が分からない現場は、図面（メモ）の上を n として書けば大丈夫です。
+name: 新しい物件
+ceiling: 2400            # 天井の高さ
+wall_thickness: 100      # 部屋と部屋の間の壁の厚み
+# measure: center        # 図面の寸法が壁芯（芯々）のときは、行の先頭の # を消す。部屋の rect と開口の offset を、壁芯のまま書けます
+
+finishes:                # 仕上げ。色は "#rrggbb"。見本の写真を使うときは sample-room の floor_stone を参考に
+  white:  { name: 壁・天井（白）, color: "#e6e6e3" }
+  floor:  { name: 床（グレー）, color: "#b5b3ad" }
+  door:   { name: ドア, color: "#c9c8cb" }
+
+defaults: { floor: floor, wall: white, ceiling: white, door: door, frame: white }
+
+rooms:                   # rect: [x, y, 幅（東西）, 奥行（南北）]。x, y は部屋の左上（北西）の角の位置。最初の部屋は 0, 0 でよい
+  - { id: room1, name: 部屋1, rect: [0, 0, 3600, 2700] }
+
+openings:                # offset: その壁の 西の端（北・南の壁）／北の端（東・西の壁）から、開口の手前の端までの距離。反対の端から測るなら offset_end
+  - { type: door,   room: room1, wall: e, offset: 300,  width: 800, height: 2000, hinge: n, swing: in }   # hinge: 吊元の側（方位） swing: in＝この部屋の中へ開く
+  - { type: window, room: room1, wall: s, offset: 900,  width: 1650, sill: 900, height: 1100 }            # sill: 床から窓の下端まで
+
+# objects:               # 物（箱）。room: を書くと、その部屋の左上の角からの距離で書けます
+#   - { name: 棚, room: room1, box: [0, 0, 900, 450], z: [0, 1800], finish: white }
+
+# lights:
+#   - { room: room1, at: [1800, 1350], lumen: 800, kelvin: 3000 }
